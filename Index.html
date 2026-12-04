@@ -4,55 +4,374 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#155eef">
   <title>Digital Khata</title>
+
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       font-family: Arial, sans-serif;
       background: #f4f7fb;
       color: #172033;
     }
+
     header {
       background: #155eef;
       color: white;
       padding: 24px;
       text-align: center;
     }
+
     main {
       max-width: 500px;
       margin: 30px auto;
       padding: 20px;
     }
+
     .card {
       background: white;
       padding: 24px;
       border-radius: 14px;
       box-shadow: 0 3px 14px #00000012;
+      margin-bottom: 20px;
+    }
+
+    h2 {
       text-align: center;
     }
+
+    input, select {
+      width: 100%;
+      padding: 13px;
+      margin: 8px 0;
+      border: 1px solid #d5dce8;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
     button {
+      width: 100%;
       background: #155eef;
       color: white;
       border: 0;
       padding: 13px 22px;
       border-radius: 8px;
       font-size: 16px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    .secondary {
+      background: #eaf0ff;
+      color: #155eef;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    #status {
+      text-align: center;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+      margin-top: 15px;
+    }
+
+    .switch {
+      text-align: center;
+      margin-top: 15px;
+      color: #155eef;
+      cursor: pointer;
     }
   </style>
 </head>
+
 <body>
-  <header>
-    <h1>Digital Khata</h1>
-    <p>Apne business ka digital hisaab</p>
-  </header>
-  <main>
-    <div class="card">
-      <h2>Welcome!</h2>
-      <p>Shop ka udhar aur payment ab aasani se manage karein.</p>
-      <button onclick="alert('Digital Khata is starting!')">
-        Get Started
-      </button>
+
+<header>
+  <h1>Digital Khata</h1>
+  <p>Apne business ka digital hisaab</p>
+</header>
+
+<main>
+
+  <!-- HOME PAGE -->
+  <div class="card" id="home">
+    <h2>Welcome!</h2>
+
+    <p style="text-align:center">
+      Shop ka udhar aur payment ab aasani se manage karein.
+    </p>
+
+    <button onclick="showAuth('signup')">
+      Get Started
+    </button>
+
+    <button class="secondary" onclick="showAuth('login')">
+      Already have an account? Login
+    </button>
+  </div>
+
+  <!-- AUTH PAGE -->
+  <div class="card hidden" id="auth">
+
+    <h2 id="authTitle">Create Account</h2>
+
+    <div id="nameField">
+      <input
+        id="fullName"
+        type="text"
+        placeholder="Full Name">
     </div>
-  </main>
+
+    <select id="accountType">
+      <option value="shopkeeper">Shopkeeper</option>
+      <option value="customer">Customer</option>
+    </select>
+
+    <input
+      id="email"
+      type="email"
+      placeholder="Email Address"
+      autocomplete="email">
+
+    <input
+      id="password"
+      type="password"
+      placeholder="Password (minimum 6 characters)"
+      autocomplete="current-password">
+
+    <button id="authButton" onclick="signup()">
+      Create Account
+    </button>
+
+    <p class="switch" id="switchMode" onclick="toggleMode()">
+      Already have an account? Login
+    </p>
+
+    <button class="secondary" onclick="showHome()">
+      Back
+    </button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="card hidden" id="dashboard">
+
+    <h2>Welcome to Digital Khata!</h2>
+
+    <p id="userName"></p>
+    <p id="userEmail"></p>
+    <p id="userRole"></p>
+
+    <p>
+      Your account is connected successfully.
+    </p>
+
+    <button onclick="logout()">
+      Logout
+    </button>
+  </div>
+
+  <p id="status">Welcome to Digital Khata</p>
+
+</main>
+
+<!-- SUPABASE -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+
+  // SUPABASE CONFIGURATION
+
+  const SUPABASE_URL =
+    "https://drubczftygxvxoeydtty.supabase.co";
+
+  const SUPABASE_KEY =
+    "YOUR_SUPABASE_ANON_KEY";
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  let currentMode = "signup";
+
+  function status(message) {
+    document.getElementById("status").innerText = message;
+  }
+
+  function showHome() {
+    document.getElementById("home").classList.remove("hidden");
+    document.getElementById("auth").classList.add("hidden");
+    document.getElementById("dashboard").classList.add("hidden");
+  }
+
+  function showAuth(mode) {
+    currentMode = mode;
+
+    document.getElementById("home").classList.add("hidden");
+    document.getElementById("auth").classList.remove("hidden");
+    document.getElementById("dashboard").classList.add("hidden");
+
+    updateAuthForm();
+  }
+
+  function toggleMode() {
+    currentMode =
+      currentMode === "signup" ? "login" : "signup";
+
+    updateAuthForm();
+  }
+
+  function updateAuthForm() {
+    const signupMode = currentMode === "signup";
+
+    document.getElementById("authTitle").innerText =
+      signupMode ? "Create Account" : "Login";
+
+    document.getElementById("authButton").innerText =
+      signupMode ? "Create Account" : "Login";
+
+    document.getElementById("nameField").classList.toggle(
+      "hidden", !signupMode
+    );
+
+    document.getElementById("accountType").classList.toggle(
+      "hidden", !signupMode
+    );
+
+    document.getElementById("switchMode").innerText =
+      signupMode
+        ? "Already have an account? Login"
+        : "New user? Create Account";
+
+    document.getElementById("authButton").onclick =
+      signupMode ? signup : login;
+  }
+
+  async function signup() {
+    const name =
+      document.getElementById("fullName").value.trim();
+
+    const email =
+      document.getElementById("email").value.trim();
+
+    const password =
+      document.getElementById("password").value;
+
+    const role =
+      document.getElementById("accountType").value;
+
+    if (!name || !email || password.length < 6) {
+      status("Please enter name, email and password of at least 6 characters.");
+      return;
+    }
+
+    status("Creating your account...");
+
+    const { data, error } =
+      await supabaseClient.auth.signUp({
+        email: email,
+        password: password,
+        options: {
+          data: {
+            full_name: name,
+            role: role
+          }
+        }
+      });
+
+    if (error) {
+      status(error.message);
+      return;
+    }
+
+    if (data.session) {
+      status("Account created successfully!");
+      showDashboard(data.user);
+    } else {
+      status("Account created! Please verify your email before login.");
+    }
+  }
+
+  async function login() {
+    const email =
+      document.getElementById("email").value.trim();
+
+    const password =
+      document.getElementById("password").value;
+
+    if (!email || !password) {
+      status("Please enter email and password.");
+      return;
+    }
+
+    status("Logging in...");
+
+    const { data, error } =
+      await supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password
+      });
+
+    if (error) {
+      status(error.message);
+      return;
+    }
+
+    status("Login successful!");
+    showDashboard(data.user);
+  }
+
+  function showDashboard(user) {
+    document.getElementById("home").classList.add("hidden");
+    document.getElementById("auth").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+
+    document.getElementById("userName").innerText =
+      "Name: " + (user.user_metadata?.full_name || "User");
+
+    document.getElementById("userEmail").innerText =
+      "Email: " + user.email;
+
+    document.getElementById("userRole").innerText =
+      "Account: " + (user.user_metadata?.role || "User");
+  }
+
+  async function logout() {
+    const { error } =
+      await supabaseClient.auth.signOut();
+
+    if (error) {
+      status(error.message);
+      return;
+    }
+
+    status("Logged out successfully!");
+    showHome();
+  }
+
+  async function checkSession() {
+    const { data, error } =
+      await supabaseClient.auth.getSession();
+
+    if (error) {
+      status(error.message);
+      return;
+    }
+
+    if (data.session) {
+      showDashboard(data.session.user);
+    }
+  }
+
+  checkSession();
+
+</script>
+
 </body>
 </html>
